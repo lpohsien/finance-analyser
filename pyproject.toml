@@ -1,0 +1,17 @@
+[project]
+name = "finance-analyser"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "monopoly-core",
+]
+
+[tool.uv.workspace]
+members = [
+    "monopoly",
+]
+
+[tool.uv.sources]
+monopoly-core = { workspace = true }
