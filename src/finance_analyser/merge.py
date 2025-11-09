@@ -1,3 +1,4 @@
+from heapq import merge
 from turtle import save
 from .data_converter.data_model import UnifiedTransaction
 from .data_converter.from_unified_csv import parse_csv
@@ -35,13 +36,16 @@ def merge_transactions_csv(
     year_month: tuple[int, int],
     src_types: list[str] = ["estatement_export", "expense_tracker_export"],
     save_output: bool = True,
-    output_directory: str|None = None, 
+    output_directory: str | None = None, 
 ) -> list[UnifiedTransaction]:
     """
     Merge transactions from multiple CSV files in the input directory.
     Args:
         input_directory (str): Path to the directory containing CSV files.
-        src_types (list[str]): List of source types to consider for merging.
+        src_types (list[str]): List of source types to consider for merging. These should be the file name prefixes.
+        year_month (tuple[int, int]): Year and month to filter transactions (not implemented in this version).
+        save_output (bool): Whether to save the merged output to a CSV file.
+        output_directory (str|None): Directory to save the output CSV file. If None, uses input_directory.
     Returns:
         list[UnifiedTransaction]: Merged list of UnifiedTransaction objects.
     """
@@ -51,20 +55,14 @@ def merge_transactions_csv(
 
     transactions_by_type = _load_transactions(input_directory_path, src_types)
 
+    # Sort transactions within each source type by date and timestamp
     for src_type, transactions in transactions_by_type.items():
+        logger.info("Total transactions loaded for %s: %d", src_type, len(transactions))
+        transactions.sort(key=lambda tx: (tx.date, tx.timestamp or "", tx.amount))
 
+    max_length = max(len(txs) for txs in transactions_by_type.values())
+    merged_transactions: list[UnifiedTransaction] = []
 
-    # Optionally, sort transactions by date and timestamp
-    all_transactions.sort(key=lambda tx: (tx.date, tx.timestamp or ""))
-
-    # if save_output and output_directory:
-    #     output_directory_path = Path(output_directory).resolve()
-    #     sub_output_dir = output_directory_path / str(year_month[0]) / str(year_month[1])
-    #     sub_output_dir.mkdir(parents=True, exist_ok=True)
-
-    #     output_file_path = sub_output_dir / f"merge_export_{year_month[0]}_{year_month[1]}.csv"
-    #     UnifiedTransaction.write_to_csv(transactions, str(output_file_path))
-    #     logger.info("Processed file saved to: %s", output_file_path.name)
 
     return transactions_by_type
 
